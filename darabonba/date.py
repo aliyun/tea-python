@@ -1,3 +1,4 @@
+from calendar import monthrange
 from datetime import datetime, timedelta
 
 class Date:
@@ -49,7 +50,7 @@ class Date:
         elif unit in ["week", "weeks"]:
             return Date((self.date - timedelta(weeks=amount)).isoformat())
         elif unit in ["month", "months"]:
-            return Date((self.date.replace(month=self.date.month - amount)).isoformat())
+            return self.add(unit, -amount)
         elif unit in ["year", "years"]:
             return Date((self.date.replace(year=self.date.year - amount)).isoformat())
     
@@ -68,15 +69,7 @@ class Date:
             new_month = self.date.month + amount
             new_year = self.date.year + (new_month - 1) // 12
             new_month = (new_month - 1) % 12 + 1
-            if self.date.day > 28:
-                if new_month == 2:
-                    new_day = min(self.date.day, 29)
-                    if new_day == 29 and not (new_year % 4 == 0 and (new_year % 100 != 0 or new_year % 400 == 0)):
-                        new_day = 28
-                else:
-                    new_day = min(self.date.day, [31, 30][new_month % 2])
-            else:
-                new_day = self.date.day
+            new_day = min(self.date.day, monthrange(new_year, new_month)[1])
                 
             new_date = self.date.replace(year=new_year, month=new_month, day=new_day)
             return Date(new_date.isoformat())

@@ -136,6 +136,57 @@ class TestDate(unittest.TestCase):
         d2 = Date("2024-01-01 12:30:00")
         self.assertEqual(d2.diff("year", d1), 1)
 
+    def test_add_months_at_month_end(self):
+        cases = [
+            ("2023-01-31", 2, "2023-03-31"),
+            ("2023-01-31", 3, "2023-04-30"),
+            ("2023-01-31", 4, "2023-05-31"),
+            ("2023-01-31", 5, "2023-06-30"),
+            ("2023-01-31", 6, "2023-07-31"),
+            ("2023-01-31", 7, "2023-08-31"),
+            ("2023-01-31", 8, "2023-09-30"),
+            ("2023-01-31", 9, "2023-10-31"),
+            ("2023-01-31", 10, "2023-11-30"),
+            ("2023-01-31", 11, "2023-12-31"),
+            ("2023-01-31", 12, "2024-01-31"),
+            ("2023-01-31", 13, "2024-02-29"),
+            ("2023-07-31", 0, "2023-07-31"),
+            ("2024-03-31", -1, "2024-02-29"),
+            ("2024-01-31", -13, "2022-12-31"),
+            ("2099-01-31", 13, "2100-02-28"),
+            ("1999-01-31", 13, "2000-02-29"),
+        ]
+        for source, amount, expected in cases:
+            with self.subTest(source=source, amount=amount):
+                date = Date(source + "T12:34:56.123456")
+                original = date.date
+                result = date.add("months", amount)
+                self.assertEqual(
+                    result.date, Date(expected + "T12:34:56.123456").date
+                )
+                self.assertEqual(date.date, original)
+
+    def test_subtract_months_at_month_end(self):
+        cases = [
+            ("2024-01-31", 1, "2023-12-31"),
+            ("2024-03-31", 1, "2024-02-29"),
+            ("2023-03-31", 1, "2023-02-28"),
+            ("2024-01-31", 13, "2022-12-31"),
+            ("2023-10-31", -4, "2024-02-29"),
+            ("2023-05-31", 0, "2023-05-31"),
+            ("2024-03-15", 2, "2024-01-15"),
+        ]
+        for source, amount, expected in cases:
+            with self.subTest(source=source, amount=amount):
+                date = Date(source + "T12:34:56+08:00")
+                original = date.date
+                result = date.sub("month", amount)
+                self.assertEqual(
+                    result.date, Date(expected + "T12:34:56+08:00").date
+                )
+                self.assertEqual(result.date.utcoffset(), date.date.utcoffset())
+                self.assertEqual(date.date, original)
+
     def test_add_cross_year(self):
         d1 = Date("2023-12-31 12:30:00")
         d2 = d1.add("year", 1)
