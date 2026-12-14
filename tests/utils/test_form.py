@@ -1,5 +1,6 @@
 import unittest
 from io import BytesIO
+from itertools import islice
 from darabonba.utils.form import Form, FileField
 from darabonba.exceptions import RequiredArgumentException
 
@@ -109,6 +110,46 @@ class TestForm(unittest.TestCase):
         form_str = b''.join(body)
         self.assertEqual(content.encode(), form_str)
         self.assertEqual(len(content.encode()), len(form_str))
+
+    def _assert_file_form_parts(self, file_sizes):
+        boundary = 'boundary'
+        form = {'description': 'upload'}
+        parts = [
+            b'--boundary\r\nContent-Disposition: form-data; name="description"\r\n\r\nupload\r\n',
+        ]
+        for index, file_size in enumerate(file_sizes):
+            name = 'file{}'.format(index)
+            filename = '{}.bin'.format(name)
+            content = bytes([65 + index]) * file_size
+            form[name] = FileField(
+                filename=filename,
+                content_type='application/octet-stream',
+                content=BytesIO(content),
+            )
+            parts.append((
+                '--{}\r\nContent-Disposition: form-data; name="{}"; filename="{}"\r\n'
+                'Content-Type: application/octet-stream\r\n\r\n'
+            ).format(boundary, name, filename).encode('utf-8'))
+            parts.extend([content, b'\r\n'])
+        parts.append(b'--boundary--\r\n')
+
+        expected = b''.join(parts)
+        body = Form.to_file_form(form, boundary)
+        self.assertEqual(len(expected), len(body))
+        # Bound reads so repeated part headers cannot leave the test hanging.
+        self.assertEqual(expected, b''.join(islice(body, 10)))
+
+    def test_to_file_form_keeps_next_file_headers_after_partial_chunk(self):
+        self._assert_file_form_parts((1500, 5))
+
+    def test_to_file_form_handles_multiple_file_continuations(self):
+        self._assert_file_form_parts((1500, 1800, 4))
+
+    def test_to_file_form_finishes_file_at_first_chunk_boundary(self):
+        self._assert_file_form_parts((1024, 5))
+
+    def test_to_file_form_finishes_file_at_later_chunk_boundary(self):
+        self._assert_file_form_parts((2048, 5))
 
     def test_to_form_string_skips_readable(self):
         form = {

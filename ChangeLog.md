@@ -1,3 +1,6 @@
+### Unreleased
+* Preserve all file parts in chunked multipart uploads, including files ending exactly at a read boundary.
+
 ### 2026-11-24 Version 1.0.11
 * 新增可选 `RuntimeOptions.oss_private_url`（序列化为 `ossPrivateUrl`），支持 OSS PrivateLink 上传地址及模型序列化往返。
 
