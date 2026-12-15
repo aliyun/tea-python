@@ -422,11 +422,13 @@ class Stream:
     async def _parse_sse_stream_from_response(response) -> AsyncGenerator[Dict[str, Any], None]:
         buffer = ""
         current_event = Event()
+        dec = codecs.getincrementaldecoder('utf-8')()
 
         async for chunk in response.content.iter_chunked(8192):
             try:
-                chunk_str = chunk.decode('utf-8')
+                chunk_str = dec.decode(chunk)
             except UnicodeDecodeError:
+                dec.reset()
                 continue
             
             buffer += chunk_str
@@ -490,13 +492,15 @@ class Stream:
         """
         buffer = ""
         current_event = Event()
+        dec = codecs.getincrementaldecoder('utf-8')()
 
         for chunk in wrapper:
             # Decoding byte data into strings
             try:
-                chunk_str = chunk.decode('utf-8')
+                chunk_str = dec.decode(chunk)
             except UnicodeDecodeError:
                 # If decoding fails, skip this chunk
+                dec.reset()
                 continue
             
             buffer += chunk_str
@@ -562,11 +566,13 @@ class Stream:
         """
         buffer = ""
         current_event = Event()
+        dec = codecs.getincrementaldecoder('utf-8')()
 
         for chunk in response.iter_content(chunk_size=8192):
             try:
-                chunk_str = chunk.decode('utf-8')
+                chunk_str = dec.decode(chunk)
             except UnicodeDecodeError:
+                dec.reset()
                 continue
             
             buffer += chunk_str
